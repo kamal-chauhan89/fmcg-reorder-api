@@ -1,0 +1,143 @@
+{
+ "ok": true,
+ "note": "Full product list. Pick the item the owner named; if in_stock is false offer substitute_sku. Prices in INR.",
+ "scheme": "Detergent 1kg ki 5 carton par 1 carton dishwash bar free",
+ "products": [
+  {
+   "sku": "NDL-70",
+   "name": "Masala instant noodles 70g",
+   "say_as": "noodles",
+   "price_per_carton": 1150,
+   "pcs_per_carton": 96,
+   "price_per_piece": 11.98,
+   "in_stock": true
+  },
+  {
+   "sku": "NDL-280",
+   "name": "Masala instant noodles 280g family pack",
+   "say_as": "family pack noodles",
+   "price_per_carton": 1020,
+   "pcs_per_carton": 24,
+   "price_per_piece": 42.5,
+   "in_stock": true
+  },
+  {
+   "sku": "DET-1K",
+   "name": "Detergent powder 1kg",
+   "say_as": "detergent",
+   "price_per_carton": 1480,
+   "pcs_per_carton": 20,
+   "price_per_piece": 74.0,
+   "in_stock": true
+  },
+  {
+   "sku": "DET-500",
+   "name": "Detergent powder 500g",
+   "say_as": "chhota detergent",
+   "price_per_carton": 1560,
+   "pcs_per_carton": 40,
+   "price_per_piece": 39.0,
+   "in_stock": true
+  },
+  {
+   "sku": "SOAP-4P",
+   "name": "Bath soap 100g (pack of 4)",
+   "say_as": "soap",
+   "price_per_carton": 2520,
+   "pcs_per_carton": 36,
+   "price_per_piece": 70.0,
+   "in_stock": false,
+   "substitute_sku": "SOAP-1"
+  },
+  {
+   "sku": "SOAP-1",
+   "name": "Bath soap 100g single",
+   "say_as": "single soap",
+   "price_per_carton": 2650,
+   "pcs_per_carton": 144,
+   "price_per_piece": 18.4,
+   "in_stock": true
+  },
+  {
+   "sku": "TEA-250",
+   "name": "Leaf tea 250g",
+   "say_as": "tea",
+   "price_per_carton": 5280,
+   "pcs_per_carton": 48,
+   "price_per_piece": 110.0,
+   "in_stock": true
+  },
+  {
+   "sku": "TEA-100",
+   "name": "Leaf tea 100g",
+   "say_as": "chhoti chai patti",
+   "price_per_carton": 5520,
+   "pcs_per_carton": 120,
+   "price_per_piece": 46.0,
+   "in_stock": true
+  },
+  {
+   "sku": "BIS-GL",
+   "name": "Glucose biscuits 100g",
+   "say_as": "biscuit",
+   "price_per_carton": 1080,
+   "pcs_per_carton": 120,
+   "price_per_piece": 9.0,
+   "in_stock": true
+  },
+  {
+   "sku": "BIS-CR",
+   "name": "Cream biscuits 75g",
+   "say_as": "cream biscuit",
+   "price_per_carton": 1820,
+   "pcs_per_carton": 96,
+   "price_per_piece": 18.96,
+   "in_stock": true
+  },
+  {
+   "sku": "OIL-1L",
+   "name": "Mustard oil 1L pouch",
+   "say_as": "oil",
+   "price_per_carton": 1980,
+   "pcs_per_carton": 12,
+   "price_per_piece": 165.0,
+   "in_stock": true
+  },
+  {
+   "sku": "SALT-1K",
+   "name": "Iodised salt 1kg",
+   "say_as": "salt",
+   "price_per_carton": 600,
+   "pcs_per_carton": 25,
+   "price_per_piece": 24.0,
+   "in_stock": true
+  },
+  {
+   "sku": "TP-150",
+   "name": "Toothpaste 150g",
+   "say_as": "toothpaste",
+   "price_per_carton": 4320,
+   "pcs_per_carton": 48,
+   "price_per_piece": 90.0,
+   "in_stock": true
+  },
+  {
+   "sku": "SHMP-SC",
+   "name": "Shampoo sachet strip (16 sachets)",
+   "say_as": "shampoo",
+   "price_per_carton": 1800,
+   "pcs_per_carton": 60,
+   "price_per_piece": 30.0,
+   "in_stock": true
+  },
+  {
+   "sku": "DW-BAR",
+   "name": "Dishwash bar 200g",
+   "say_as": "dishwash",
+   "price_per_carton": 1080,
+   "pcs_per_carton": 60,
+   "price_per_piece": 18.0,
+   "in_stock": true
+  }
+ ]
+}

@@ -1,0 +1,381 @@
+{
+  "tools": [
+    {
+      "key": "custom_task",
+      "name": "check_stock",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "item"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "description": "Item name exactly as the owner said it, or 'all'"
+          }
+        }
+      },
+      "description": "Get the distributor's product list: sku, name, price, in_stock and substitute_sku. Call once at the start of order taking to know what we sell and what is out of stock.",
+      "pre_call_message": "Ek second, check karti hoon."
+    },
+    {
+      "key": "custom_task",
+      "name": "get_quote",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "retailer_id",
+          "NDL70",
+          "NDL280",
+          "DET1K",
+          "DET500",
+          "SOAP4P",
+          "SOAP1",
+          "TEA250",
+          "TEA100",
+          "BISGL",
+          "BISCR",
+          "OIL1L",
+          "SALT1K",
+          "TP150",
+          "SHMPSC",
+          "DWBAR"
+        ],
+        "properties": {
+          "retailer_id": {
+            "type": "string",
+            "description": "The shop's retailer_id from the call data, e.g. R001"
+          },
+          "NDL70": {
+            "type": "string",
+            "description": "Cartons of Masala instant noodles 70g. Whole number, '0' if not ordered."
+          },
+          "NDL280": {
+            "type": "string",
+            "description": "Cartons of Masala noodles 280g family pack. Whole number, '0' if not ordered."
+          },
+          "DET1K": {
+            "type": "string",
+            "description": "Cartons of Detergent powder 1kg. Whole number, '0' if not ordered."
+          },
+          "DET500": {
+            "type": "string",
+            "description": "Cartons of Detergent powder 500g. Whole number, '0' if not ordered."
+          },
+          "SOAP4P": {
+            "type": "string",
+            "description": "Cartons of Bath soap pack of 4 (OUT OF STOCK, use SOAP1). Whole number, '0' if not ordered."
+          },
+          "SOAP1": {
+            "type": "string",
+            "description": "Cartons of Bath soap single. Whole number, '0' if not ordered."
+          },
+          "TEA250": {
+            "type": "string",
+            "description": "Cartons of Leaf tea 250g. Whole number, '0' if not ordered."
+          },
+          "TEA100": {
+            "type": "string",
+            "description": "Cartons of Leaf tea 100g. Whole number, '0' if not ordered."
+          },
+          "BISGL": {
+            "type": "string",
+            "description": "Cartons of Glucose biscuits. Whole number, '0' if not ordered."
+          },
+          "BISCR": {
+            "type": "string",
+            "description": "Cartons of Cream biscuits. Whole number, '0' if not ordered."
+          },
+          "OIL1L": {
+            "type": "string",
+            "description": "Cartons of Mustard oil 1L. Whole number, '0' if not ordered."
+          },
+          "SALT1K": {
+            "type": "string",
+            "description": "Cartons of Iodised salt 1kg. Whole number, '0' if not ordered."
+          },
+          "TP150": {
+            "type": "string",
+            "description": "Cartons of Toothpaste 150g. Whole number, '0' if not ordered."
+          },
+          "SHMPSC": {
+            "type": "string",
+            "description": "Cartons of Shampoo sachets. Whole number, '0' if not ordered."
+          },
+          "DWBAR": {
+            "type": "string",
+            "description": "Cartons of Dishwash bar (do not add the free scheme carton yourself). Whole number, '0' if not ordered."
+          }
+        }
+      },
+      "description": "Price the order WITHOUT placing it. Pass carton quantities for every product (0 if not ordered). Returns total_rupees, readback_text, scheme_applied, free_item and out_of_stock. Always use total_rupees from this result; never add up prices yourself.",
+      "pre_call_message": "Ek second, total nikaal rahi hoon."
+    },
+    {
+      "key": "custom_task",
+      "name": "place_order",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "retailer_id",
+          "NDL70",
+          "NDL280",
+          "DET1K",
+          "DET500",
+          "SOAP4P",
+          "SOAP1",
+          "TEA250",
+          "TEA100",
+          "BISGL",
+          "BISCR",
+          "OIL1L",
+          "SALT1K",
+          "TP150",
+          "SHMPSC",
+          "DWBAR"
+        ],
+        "properties": {
+          "retailer_id": {
+            "type": "string",
+            "description": "The shop's retailer_id from the call data, e.g. R001"
+          },
+          "NDL70": {
+            "type": "string",
+            "description": "Cartons of Masala instant noodles 70g. Whole number, '0' if not ordered."
+          },
+          "NDL280": {
+            "type": "string",
+            "description": "Cartons of Masala noodles 280g family pack. Whole number, '0' if not ordered."
+          },
+          "DET1K": {
+            "type": "string",
+            "description": "Cartons of Detergent powder 1kg. Whole number, '0' if not ordered."
+          },
+          "DET500": {
+            "type": "string",
+            "description": "Cartons of Detergent powder 500g. Whole number, '0' if not ordered."
+          },
+          "SOAP4P": {
+            "type": "string",
+            "description": "Cartons of Bath soap pack of 4 (OUT OF STOCK, use SOAP1). Whole number, '0' if not ordered."
+          },
+          "SOAP1": {
+            "type": "string",
+            "description": "Cartons of Bath soap single. Whole number, '0' if not ordered."
+          },
+          "TEA250": {
+            "type": "string",
+            "description": "Cartons of Leaf tea 250g. Whole number, '0' if not ordered."
+          },
+          "TEA100": {
+            "type": "string",
+            "description": "Cartons of Leaf tea 100g. Whole number, '0' if not ordered."
+          },
+          "BISGL": {
+            "type": "string",
+            "description": "Cartons of Glucose biscuits. Whole number, '0' if not ordered."
+          },
+          "BISCR": {
+            "type": "string",
+            "description": "Cartons of Cream biscuits. Whole number, '0' if not ordered."
+          },
+          "OIL1L": {
+            "type": "string",
+            "description": "Cartons of Mustard oil 1L. Whole number, '0' if not ordered."
+          },
+          "SALT1K": {
+            "type": "string",
+            "description": "Cartons of Iodised salt 1kg. Whole number, '0' if not ordered."
+          },
+          "TP150": {
+            "type": "string",
+            "description": "Cartons of Toothpaste 150g. Whole number, '0' if not ordered."
+          },
+          "SHMPSC": {
+            "type": "string",
+            "description": "Cartons of Shampoo sachets. Whole number, '0' if not ordered."
+          },
+          "DWBAR": {
+            "type": "string",
+            "description": "Cartons of Dishwash bar (do not add the free scheme carton yourself). Whole number, '0' if not ordered."
+          }
+        }
+      },
+      "description": "Place the confirmed order. Call only after the owner says yes to the read-back, with exactly the same quantities as the last get_quote. Returns order_id and status confirmed.",
+      "pre_call_message": "Order daal rahi hoon."
+    },
+    {
+      "key": "custom_task",
+      "name": "log_callback",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "retailer_id",
+          "when"
+        ],
+        "properties": {
+          "when": {
+            "type": "string",
+            "description": "When to call back, in the owner's words"
+          },
+          "reason": {
+            "type": "string",
+            "description": "busy, owner_not_available or other"
+          },
+          "retailer_id": {
+            "type": "string",
+            "description": "The shop's retailer_id from the call data, e.g. R001"
+          }
+        }
+      },
+      "description": "Log a request to call the shop back later.",
+      "pre_call_message": "Note kar rahi hoon."
+    },
+    {
+      "key": "custom_task",
+      "name": "log_escalation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "retailer_id",
+          "type",
+          "details"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "damaged_goods, short_or_wrong_delivery, pricing_dispute, payment_or_dues, wants_salesman_visit or other"
+          },
+          "details": {
+            "type": "string",
+            "description": "One-line English summary"
+          },
+          "retailer_id": {
+            "type": "string",
+            "description": "The shop's retailer_id from the call data, e.g. R001"
+          }
+        }
+      },
+      "description": "Log a complaint or request for the salesman: damaged goods, wrong delivery, pricing or payment dispute, or a visit request.",
+      "pre_call_message": "Note kar rahi hoon."
+    }
+  ],
+  "tools_params": {
+    "check_stock": {
+      "url": "https://fmcg-kirana-reorder.free.beeceptor.com/stock",
+      "nodes": [
+        "order_taking"
+      ],
+      "param": {
+        "item": "%(item)s"
+      },
+      "scope": "node",
+      "method": "GET",
+      "headers": {},
+      "api_token": null,
+      "pre_call_message": null,
+      "pre_call_webhook_url": null,
+      "pre_call_webhook_param": null
+    },
+    "get_quote": {
+      "url": "https://fmcg-kirana-reorder.free.beeceptor.com/order",
+      "nodes": [
+        "order_taking"
+      ],
+      "param": {
+        "mode": "quote",
+        "retailer_id": "%(retailer_id)s",
+        "NDL70": "%(NDL70)s",
+        "NDL280": "%(NDL280)s",
+        "DET1K": "%(DET1K)s",
+        "DET500": "%(DET500)s",
+        "SOAP4P": "%(SOAP4P)s",
+        "SOAP1": "%(SOAP1)s",
+        "TEA250": "%(TEA250)s",
+        "TEA100": "%(TEA100)s",
+        "BISGL": "%(BISGL)s",
+        "BISCR": "%(BISCR)s",
+        "OIL1L": "%(OIL1L)s",
+        "SALT1K": "%(SALT1K)s",
+        "TP150": "%(TP150)s",
+        "SHMPSC": "%(SHMPSC)s",
+        "DWBAR": "%(DWBAR)s"
+      },
+      "scope": "node",
+      "method": "POST",
+      "headers": {},
+      "api_token": null,
+      "pre_call_message": null,
+      "pre_call_webhook_url": null,
+      "pre_call_webhook_param": null
+    },
+    "place_order": {
+      "url": "https://fmcg-kirana-reorder.free.beeceptor.com/order",
+      "nodes": [
+        "confirm_order"
+      ],
+      "param": {
+        "mode": "place",
+        "retailer_id": "%(retailer_id)s",
+        "NDL70": "%(NDL70)s",
+        "NDL280": "%(NDL280)s",
+        "DET1K": "%(DET1K)s",
+        "DET500": "%(DET500)s",
+        "SOAP4P": "%(SOAP4P)s",
+        "SOAP1": "%(SOAP1)s",
+        "TEA250": "%(TEA250)s",
+        "TEA100": "%(TEA100)s",
+        "BISGL": "%(BISGL)s",
+        "BISCR": "%(BISCR)s",
+        "OIL1L": "%(OIL1L)s",
+        "SALT1K": "%(SALT1K)s",
+        "TP150": "%(TP150)s",
+        "SHMPSC": "%(SHMPSC)s",
+        "DWBAR": "%(DWBAR)s"
+      },
+      "scope": "node",
+      "method": "POST",
+      "headers": {},
+      "api_token": null,
+      "pre_call_message": null,
+      "pre_call_webhook_url": null,
+      "pre_call_webhook_param": null
+    },
+    "log_callback": {
+      "url": "https://fmcg-kirana-reorder.free.beeceptor.com/callback",
+      "nodes": [
+        "callback"
+      ],
+      "param": {
+        "when": "%(when)s",
+        "reason": "%(reason)s",
+        "retailer_id": "%(retailer_id)s"
+      },
+      "scope": "node",
+      "method": "POST",
+      "headers": {},
+      "api_token": null,
+      "pre_call_message": null,
+      "pre_call_webhook_url": null,
+      "pre_call_webhook_param": null
+    },
+    "log_escalation": {
+      "url": "https://fmcg-kirana-reorder.free.beeceptor.com/escalation",
+      "nodes": [
+        "issue"
+      ],
+      "param": {
+        "type": "%(type)s",
+        "details": "%(details)s",
+        "retailer_id": "%(retailer_id)s"
+      },
+      "scope": "node",
+      "method": "POST",
+      "headers": {},
+      "api_token": null,
+      "pre_call_message": null,
+      "pre_call_webhook_url": null,
+      "pre_call_webhook_param": null
+    }
+  }
+}

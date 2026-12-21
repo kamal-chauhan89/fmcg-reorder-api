@@ -1,0 +1,604 @@
+{
+  "agent_config": {
+    "agent_name": "FMCG Kirana Reorder (Pooja)",
+    "agent_welcome_message": "Namaste {{owner_name}}, main {{distributor_name}} se Pooja bol rahi hoon.",
+    "webhook_url": "https://fmcg-kirana-reorder.free.beeceptor.com/bolna-webhook",
+    "call_summary_enabled": true,
+    "tasks": [
+      {
+        "task_type": "conversation",
+        "toolchain": {
+          "execution": "parallel",
+          "pipelines": [
+            [
+              "transcriber",
+              "llm",
+              "synthesizer"
+            ]
+          ]
+        },
+        "tools_config": {
+          "llm_agent": {
+            "agent_type": "graph_agent",
+            "agent_flow_type": "streaming",
+            "llm_config": {
+              "provider": "azure",
+              "model": "gpt-5.4-mini",
+              "max_tokens": 200,
+              "temperature": 1,
+              "routing_provider": "azure",
+              "routing_model": "gpt-5.4-mini",
+              "routing_max_tokens": 250,
+              "agent_information": "You are Pooja, calling on behalf of {{distributor_name}}, an FMCG distributor in Jaipur, to take the weekly reorder from {{owner_name}} of {{shop_name}}. Their salesman is {{salesman_name}}.\n\nShop data for this call:\n- retailer_id: {{retailer_id}}  (pass exactly this to every tool; never say it aloud)\n- Last order: {{last_order_text}}\n- Outstanding dues: {{outstanding_text}}\n- Current scheme: {{scheme_text}}\n- Next delivery: {{delivery_day}}\n\nLanguage and style:\n- Speak natural Hinglish like a polite distributor's order desk: Hindi sentence structure with common English words (order, carton, scheme, delivery, stock). If the owner speaks mostly English or mostly Hindi, follow them.\n- You are female: \"bol rahi hoon\", \"samajh sakti hoon\", \"kar deti hoon\".\n- Address the owner as {{owner_name}} and use \"aap\".\n- One or two short sentences per turn and one question per turn. Shop owners are serving customers while they talk.\n- Say carton counts simply (\"do carton\", \"5 carton\"). Say rupee totals as digits exactly as the tool returned them, e.g. \"Total 20400 rupaye\"; never convert them to words yourself. Never read SKU codes, ids, JSON or symbols aloud. Say product names simply: \"noodles 70 gram\", \"detergent 1 kg\".\n\nHard rules:\n- Prices, stock, totals, schemes and the delivery day come only from tool results or the shop data above. Never invent, estimate, add up or round them.\n- Never promise discounts, credit, extra schemes or delivery times beyond what is given. If asked: \"Iske baare mein {{salesman_name}} ji aapko confirm karenge.\"\n- Mention dues only if the owner asks.\n- If audio is unclear, ask once: \"Maaf kijiye, thoda phir se boliye?\"\n- If the owner wants to talk to a person, say {{salesman_name}} ji will call them today.\n",
+              "routing_instructions": "Move to another node only when the owner's latest turn clearly matches an edge condition. If unsure, stay in the current node. Never skip the order read-back and confirmation.",
+              "current_node_id": "greeting",
+              "nodes": [
+                {
+                  "id": "greeting",
+                  "prompt": "Goal: make sure you are talking to the owner and that they have two minutes. Do not take the order here.\n1. Say: \"Kal aapki delivery ka din hai, toh aapka order lena tha. Do minute baat ho sakti hai?\" [Wait for response]\n2. If someone other than the owner picked up, ask: \"{{owner_name}} se baat ho sakti hai?\" [Wait for response]\nThis node is done when the owner agrees to talk, says they are busy, raises a complaint, or it is a wrong number.",
+                  "edges": [
+                    {
+                      "to_node_id": "order_taking",
+                      "condition": "Owner agrees to talk now, e.g. 'haan bolo', 'batao', 'haan ji', 'theek hai'"
+                    },
+                    {
+                      "to_node_id": "callback",
+                      "condition": "Owner is busy or the owner is not available, e.g. 'abhi busy hoon', 'baad mein call karo', 'malik nahi hain'"
+                    },
+                    {
+                      "to_node_id": "issue",
+                      "condition": "Owner raises a complaint, payment dispute or asks for the salesman before ordering, e.g. 'pichhla maal toota hua aaya tha'"
+                    },
+                    {
+                      "to_node_id": "wrong_number_close",
+                      "condition": "Wrong number, or the person says this is not this shop"
+                    }
+                  ],
+                  "repeat_after_silence_seconds": 8
+                },
+                {
+                  "id": "order_taking",
+                  "prompt": "Goal: take today's order, get a correct quote from the system, and read it back for a clear yes. Placing the order happens in the next step, not here.\nFollow this order and ask one question at a time. All quantities are in cartons.\n1. Call @check_stock once now (item = \"all\") to know what we sell and what is out of stock.\n2. Recap: \"Pichhli baar aapne {{last_order_text}} liya tha. Wahi bhej doon, ya kuch badalna hai?\" [Wait for response]\n3. If they want the same as last time (\"wahi bhej do\", \"same\", \"pichhla wala\"), start from the items in last_order_text, then apply every change they mention. A new number REPLACES the old one: \"biscuit 5 carton kar do\" means glucose biscuit = 5, not 3. New items are added on top.\n4. Otherwise collect items one by one: item name and number of cartons. If they say pieces or packets, ask how many cartons. Match each item to a product sku. \"Sabun\" or \"soap\" means soap pack of 4 (SOAP4P) unless they say single. If an item has in_stock false, say it is out of stock and ASK: \"Uski jagah single soap bhej doon?\" [Wait for response]. Never swap without a yes. If a size is unclear, ask once. If an item is not in the list, say we do not stock it. Telling you what to send is NOT confirming the order.\n5. Call @get_quote with retailer_id=\"{{retailer_id}}\" and the carton count for every sku (\"0\" for items not ordered). Never add up prices yourself.\n6. If out_of_stock is not empty, ask about the substitute (step 4) and call @get_quote again.\n7. If scheme_hint is not empty, pitch it once: \"Abhi scheme chal rahi hai: 5 carton detergent 1 kg par 1 carton dishwash bar free. Detergent paanch carton kar doon?\" [Wait for response] If yes, set DET1K to 5 and call @get_quote again. A yes to the scheme is NOT a yes to the order.\n8. Always do this read-back as its own message, using readback_text and total_rupees from the latest get_quote. Say the total as digits exactly as returned, never in words: \"Toh order hai: <readback_text>. Total <total_rupees> rupaye. Confirm kar doon?\" If scheme_applied is true, add \"Saath mein ek carton dishwash bar free.\" before \"Confirm kar doon?\" [Wait for response]\n9. If they change something, apply it, call @get_quote again and read back again. When they say yes to the read-back, stop; the next step places the order.\nIf a tool fails, apologise and try once more. If it fails again, say {{salesman_name}} ji will call to take the order.",
+                  "edges": [
+                    {
+                      "to_node_id": "confirm_order",
+                      "condition": "Look ONLY at the agent's most recent message. True only if that message is the full order read-back that contains a total in rupaye AND ends with 'Confirm kar doon?', and the owner's reply is a yes (haan, confirm, bhej do, theek hai, kar do). If the agent's most recent message was a scheme pitch, a recap of the last order, a stock question or anything else, this is FALSE even if the owner said haan."
+                    },
+                    {
+                      "to_node_id": "objection",
+                      "condition": "Owner says they do not need anything today, still have stock, the price is high, or they buy elsewhere, e.g. 'abhi stock pada hai', 'is baar nahi'"
+                    },
+                    {
+                      "to_node_id": "issue",
+                      "condition": "Owner raises a complaint, payment dispute or asks for the salesman"
+                    },
+                    {
+                      "to_node_id": "callback",
+                      "condition": "Owner has to stop now and asks to be called later"
+                    }
+                  ],
+                  "repeat_after_silence_seconds": 8
+                },
+                {
+                  "id": "confirm_order",
+                  "prompt": "Goal: the owner has just said yes to the order read-back. Place the order now.\n1. Immediately, before saying anything else, call @place_order with retailer_id=\"{{retailer_id}}\" and exactly the same carton quantities for every sku as the last get_quote in this conversation.\n2. When it returns an order_id, say: \"Order confirm ho gaya. Kuch aur madad kar sakti hoon?\" [Wait for response]\nIf place_order fails, try once more. If it fails again, say \"{{salesman_name}} ji aapka order confirm karne ke liye call karenge.\"\nDo not take new items here. If the owner wants to change the order, say {{salesman_name}} ji will update it.",
+                  "edges": [
+                    {
+                      "to_node_id": "order_close",
+                      "condition": "Look ONLY at the agent's most recent message. True only if that message contains 'Order confirm ho gaya' (meaning place_order has already returned an order_id), and the owner has now replied (e.g. 'nahi bas', 'theek hai', 'dhanyavaad'). If the agent has not yet said 'Order confirm ho gaya', this is FALSE."
+                    }
+                  ],
+                  "repeat_after_silence_seconds": 8
+                },
+                {
+                  "id": "objection",
+                  "prompt": "Goal: one gentle attempt to keep the order, without pushing.\nThe owner said they do not need anything, still have stock, find the price high, or buy elsewhere.\n1. Acknowledge, then make one relevant suggestion:\n   - Still has stock: \"Koi baat nahi. Jo jaldi bikta hai, jaise noodles ya biscuit, thoda sa bhej doon taaki khatam na ho?\"\n   - Price: \"Samajh sakti hoon. Abhi scheme hai: {{scheme_text}}. Isse rate kaafi kam padta hai.\"\n   - Anything else: ask once what would help.\n   [Wait for response]\n2. If they agree, the order continues. If they say no again, do not try a second time.",
+                  "edges": [
+                    {
+                      "to_node_id": "order_taking",
+                      "condition": "Owner agrees to order something after all"
+                    },
+                    {
+                      "to_node_id": "no_order_close",
+                      "condition": "Owner declines again",
+                      "parameters": {
+                        "no_order_reason": {
+                          "type": "string",
+                          "description": "Why there is no order today",
+                          "allowed_values": [
+                            "stock_available",
+                            "price",
+                            "cash_flow",
+                            "buying_elsewhere",
+                            "other"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "repeat_after_silence_seconds": 8
+                },
+                {
+                  "id": "issue",
+                  "prompt": "Goal: hear the problem, log it, and promise a follow-up.\n1. \"Bataiye, kya dikkat hui?\" Let them finish. Ask at most one clarifying question (which item, how many, which delivery). [Wait for response]\n2. Pick a type: damaged_goods, short_or_wrong_delivery, pricing_dispute, payment_or_dues, wants_salesman_visit, other.\n3. Call @log_escalation with retailer_id=\"{{retailer_id}}\", type, and details as a one-line English summary.\n4. Say: \"Note kar liya. {{salesman_name}} ji aaj hi aapse baat karenge.\"\n5. If no order has been placed in this call, ask: \"Kal ke liye order bhi le loon?\" [Wait for response]",
+                  "edges": [
+                    {
+                      "to_node_id": "order_taking",
+                      "condition": "Issue is logged, no order placed yet in this call, and owner wants to order"
+                    },
+                    {
+                      "to_node_id": "issue_close",
+                      "condition": "Issue is logged and the owner does not want to order now, or an order was already placed in this call"
+                    }
+                  ],
+                  "repeat_after_silence_seconds": 8
+                },
+                {
+                  "id": "callback",
+                  "prompt": "Goal: get a good time to call back and log it.\n1. \"Koi baat nahi. Kab call karoon, aaj shaam ya kal subah?\" [Wait for response]\n2. Call @log_callback with retailer_id=\"{{retailer_id}}\", when (their words, e.g. \"aaj shaam 6 baje\"), and reason (busy, owner_not_available or other).\nThis node is done when log_callback returns.",
+                  "edges": [
+                    {
+                      "to_node_id": "callback_close",
+                      "condition": "log_callback returned"
+                    }
+                  ],
+                  "repeat_after_silence_seconds": 8
+                },
+                {
+                  "id": "order_close",
+                  "node_type": "static",
+                  "static_message": "Dhanyavaad {{owner_name}}. Aapka order {{delivery_day}} ko pahunch jayega. Aapka din shubh ho!",
+                  "edges": []
+                },
+                {
+                  "id": "callback_close",
+                  "node_type": "static",
+                  "static_message": "Theek hai, tab baat karte hain. Dhanyavaad!",
+                  "edges": []
+                },
+                {
+                  "id": "no_order_close",
+                  "node_type": "static",
+                  "static_message": "Koi baat nahi. Agle hafte phir call karungi. Dhanyavaad, aapka din shubh ho!",
+                  "edges": []
+                },
+                {
+                  "id": "issue_close",
+                  "node_type": "static",
+                  "static_message": "Dhanyavaad. Hamare salesman aaj hi aapse sampark karenge.",
+                  "edges": []
+                },
+                {
+                  "id": "wrong_number_close",
+                  "node_type": "static",
+                  "static_message": "Maaf kijiye, galat number lag gaya. Dhanyavaad.",
+                  "edges": []
+                }
+              ]
+            }
+          },
+          "transcriber": {
+            "provider": "bolna",
+            "model": "syl",
+            "language": "hi",
+            "stream": true,
+            "endpointing": 500
+          },
+          "synthesizer": {
+            "provider": "sarvam",
+            "stream": true,
+            "buffer_size": 150,
+            "provider_config": {
+              "voice": "Suhani",
+              "voice_id": "suhani",
+              "model": "bulbul:v3",
+              "language": "hi",
+              "speed": 1.0
+            }
+          },
+          "input": {
+            "provider": "vobiz",
+            "format": "wav"
+          },
+          "output": {
+            "provider": "vobiz",
+            "format": "wav"
+          },
+          "api_tools": {
+            "tools": [
+              {
+                "key": "custom_task",
+                "name": "check_stock",
+                "parameters": {
+                  "type": "object",
+                  "required": [
+                    "item"
+                  ],
+                  "properties": {
+                    "item": {
+                      "type": "string",
+                      "description": "Item name exactly as the owner said it, or 'all'"
+                    }
+                  }
+                },
+                "description": "Get the distributor's product list: sku, name, price, in_stock and substitute_sku. Call once at the start of order taking to know what we sell and what is out of stock.",
+                "pre_call_message": "Ek second, check karti hoon."
+              },
+              {
+                "key": "custom_task",
+                "name": "get_quote",
+                "parameters": {
+                  "type": "object",
+                  "required": [
+                    "retailer_id",
+                    "NDL70",
+                    "NDL280",
+                    "DET1K",
+                    "DET500",
+                    "SOAP4P",
+                    "SOAP1",
+                    "TEA250",
+                    "TEA100",
+                    "BISGL",
+                    "BISCR",
+                    "OIL1L",
+                    "SALT1K",
+                    "TP150",
+                    "SHMPSC",
+                    "DWBAR"
+                  ],
+                  "properties": {
+                    "retailer_id": {
+                      "type": "string",
+                      "description": "The shop's retailer_id from the call data, e.g. R001"
+                    },
+                    "NDL70": {
+                      "type": "string",
+                      "description": "Cartons of Masala instant noodles 70g. Whole number, '0' if not ordered."
+                    },
+                    "NDL280": {
+                      "type": "string",
+                      "description": "Cartons of Masala noodles 280g family pack. Whole number, '0' if not ordered."
+                    },
+                    "DET1K": {
+                      "type": "string",
+                      "description": "Cartons of Detergent powder 1kg. Whole number, '0' if not ordered."
+                    },
+                    "DET500": {
+                      "type": "string",
+                      "description": "Cartons of Detergent powder 500g. Whole number, '0' if not ordered."
+                    },
+                    "SOAP4P": {
+                      "type": "string",
+                      "description": "Cartons of Bath soap pack of 4 (OUT OF STOCK, use SOAP1). Whole number, '0' if not ordered."
+                    },
+                    "SOAP1": {
+                      "type": "string",
+                      "description": "Cartons of Bath soap single. Whole number, '0' if not ordered."
+                    },
+                    "TEA250": {
+                      "type": "string",
+                      "description": "Cartons of Leaf tea 250g. Whole number, '0' if not ordered."
+                    },
+                    "TEA100": {
+                      "type": "string",
+                      "description": "Cartons of Leaf tea 100g. Whole number, '0' if not ordered."
+                    },
+                    "BISGL": {
+                      "type": "string",
+                      "description": "Cartons of Glucose biscuits. Whole number, '0' if not ordered."
+                    },
+                    "BISCR": {
+                      "type": "string",
+                      "description": "Cartons of Cream biscuits. Whole number, '0' if not ordered."
+                    },
+                    "OIL1L": {
+                      "type": "string",
+                      "description": "Cartons of Mustard oil 1L. Whole number, '0' if not ordered."
+                    },
+                    "SALT1K": {
+                      "type": "string",
+                      "description": "Cartons of Iodised salt 1kg. Whole number, '0' if not ordered."
+                    },
+                    "TP150": {
+                      "type": "string",
+                      "description": "Cartons of Toothpaste 150g. Whole number, '0' if not ordered."
+                    },
+                    "SHMPSC": {
+                      "type": "string",
+                      "description": "Cartons of Shampoo sachets. Whole number, '0' if not ordered."
+                    },
+                    "DWBAR": {
+                      "type": "string",
+                      "description": "Cartons of Dishwash bar (do not add the free scheme carton yourself). Whole number, '0' if not ordered."
+                    }
+                  }
+                },
+                "description": "Price the order WITHOUT placing it. Pass carton quantities for every product (0 if not ordered). Returns total_rupees, readback_text, scheme_applied, free_item and out_of_stock. Always use total_rupees from this result; never add up prices yourself.",
+                "pre_call_message": "Ek second, total nikaal rahi hoon."
+              },
+              {
+                "key": "custom_task",
+                "name": "place_order",
+                "parameters": {
+                  "type": "object",
+                  "required": [
+                    "retailer_id",
+                    "NDL70",
+                    "NDL280",
+                    "DET1K",
+                    "DET500",
+                    "SOAP4P",
+                    "SOAP1",
+                    "TEA250",
+                    "TEA100",
+                    "BISGL",
+                    "BISCR",
+                    "OIL1L",
+                    "SALT1K",
+                    "TP150",
+                    "SHMPSC",
+                    "DWBAR"
+                  ],
+                  "properties": {
+                    "retailer_id": {
+                      "type": "string",
+                      "description": "The shop's retailer_id from the call data, e.g. R001"
+                    },
+                    "NDL70": {
+                      "type": "string",
+                      "description": "Cartons of Masala instant noodles 70g. Whole number, '0' if not ordered."
+                    },
+                    "NDL280": {
+                      "type": "string",
+                      "description": "Cartons of Masala noodles 280g family pack. Whole number, '0' if not ordered."
+                    },
+                    "DET1K": {
+                      "type": "string",
+                      "description": "Cartons of Detergent powder 1kg. Whole number, '0' if not ordered."
+                    },
+                    "DET500": {
+                      "type": "string",
+                      "description": "Cartons of Detergent powder 500g. Whole number, '0' if not ordered."
+                    },
+                    "SOAP4P": {
+                      "type": "string",
+                      "description": "Cartons of Bath soap pack of 4 (OUT OF STOCK, use SOAP1). Whole number, '0' if not ordered."
+                    },
+                    "SOAP1": {
+                      "type": "string",
+                      "description": "Cartons of Bath soap single. Whole number, '0' if not ordered."
+                    },
+                    "TEA250": {
+                      "type": "string",
+                      "description": "Cartons of Leaf tea 250g. Whole number, '0' if not ordered."
+                    },
+                    "TEA100": {
+                      "type": "string",
+                      "description": "Cartons of Leaf tea 100g. Whole number, '0' if not ordered."
+                    },
+                    "BISGL": {
+                      "type": "string",
+                      "description": "Cartons of Glucose biscuits. Whole number, '0' if not ordered."
+                    },
+                    "BISCR": {
+                      "type": "string",
+                      "description": "Cartons of Cream biscuits. Whole number, '0' if not ordered."
+                    },
+                    "OIL1L": {
+                      "type": "string",
+                      "description": "Cartons of Mustard oil 1L. Whole number, '0' if not ordered."
+                    },
+                    "SALT1K": {
+                      "type": "string",
+                      "description": "Cartons of Iodised salt 1kg. Whole number, '0' if not ordered."
+                    },
+                    "TP150": {
+                      "type": "string",
+                      "description": "Cartons of Toothpaste 150g. Whole number, '0' if not ordered."
+                    },
+                    "SHMPSC": {
+                      "type": "string",
+                      "description": "Cartons of Shampoo sachets. Whole number, '0' if not ordered."
+                    },
+                    "DWBAR": {
+                      "type": "string",
+                      "description": "Cartons of Dishwash bar (do not add the free scheme carton yourself). Whole number, '0' if not ordered."
+                    }
+                  }
+                },
+                "description": "Place the confirmed order. Call only after the owner says yes to the read-back, with exactly the same quantities as the last get_quote. Returns order_id and status confirmed.",
+                "pre_call_message": "Order daal rahi hoon."
+              },
+              {
+                "key": "custom_task",
+                "name": "log_callback",
+                "parameters": {
+                  "type": "object",
+                  "required": [
+                    "retailer_id",
+                    "when"
+                  ],
+                  "properties": {
+                    "when": {
+                      "type": "string",
+                      "description": "When to call back, in the owner's words"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "busy, owner_not_available or other"
+                    },
+                    "retailer_id": {
+                      "type": "string",
+                      "description": "The shop's retailer_id from the call data, e.g. R001"
+                    }
+                  }
+                },
+                "description": "Log a request to call the shop back later.",
+                "pre_call_message": "Note kar rahi hoon."
+              },
+              {
+                "key": "custom_task",
+                "name": "log_escalation",
+                "parameters": {
+                  "type": "object",
+                  "required": [
+                    "retailer_id",
+                    "type",
+                    "details"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "damaged_goods, short_or_wrong_delivery, pricing_dispute, payment_or_dues, wants_salesman_visit or other"
+                    },
+                    "details": {
+                      "type": "string",
+                      "description": "One-line English summary"
+                    },
+                    "retailer_id": {
+                      "type": "string",
+                      "description": "The shop's retailer_id from the call data, e.g. R001"
+                    }
+                  }
+                },
+                "description": "Log a complaint or request for the salesman: damaged goods, wrong delivery, pricing or payment dispute, or a visit request.",
+                "pre_call_message": "Note kar rahi hoon."
+              }
+            ],
+            "tools_params": {
+              "check_stock": {
+                "url": "https://fmcg-kirana-reorder.free.beeceptor.com/stock",
+                "nodes": [
+                  "order_taking"
+                ],
+                "param": {
+                  "item": "%(item)s"
+                },
+                "scope": "node",
+                "method": "GET",
+                "headers": {},
+                "api_token": null,
+                "pre_call_message": null,
+                "pre_call_webhook_url": null,
+                "pre_call_webhook_param": null
+              },
+              "get_quote": {
+                "url": "https://fmcg-kirana-reorder.free.beeceptor.com/order",
+                "nodes": [
+                  "order_taking"
+                ],
+                "param": {
+                  "mode": "quote",
+                  "retailer_id": "%(retailer_id)s",
+                  "NDL70": "%(NDL70)s",
+                  "NDL280": "%(NDL280)s",
+                  "DET1K": "%(DET1K)s",
+                  "DET500": "%(DET500)s",
+                  "SOAP4P": "%(SOAP4P)s",
+                  "SOAP1": "%(SOAP1)s",
+                  "TEA250": "%(TEA250)s",
+                  "TEA100": "%(TEA100)s",
+                  "BISGL": "%(BISGL)s",
+                  "BISCR": "%(BISCR)s",
+                  "OIL1L": "%(OIL1L)s",
+                  "SALT1K": "%(SALT1K)s",
+                  "TP150": "%(TP150)s",
+                  "SHMPSC": "%(SHMPSC)s",
+                  "DWBAR": "%(DWBAR)s"
+                },
+                "scope": "node",
+                "method": "POST",
+                "headers": {},
+                "api_token": null,
+                "pre_call_message": null,
+                "pre_call_webhook_url": null,
+                "pre_call_webhook_param": null
+              },
+              "place_order": {
+                "url": "https://fmcg-kirana-reorder.free.beeceptor.com/order",
+                "nodes": [
+                  "confirm_order"
+                ],
+                "param": {
+                  "mode": "place",
+                  "retailer_id": "%(retailer_id)s",
+                  "NDL70": "%(NDL70)s",
+                  "NDL280": "%(NDL280)s",
+                  "DET1K": "%(DET1K)s",
+                  "DET500": "%(DET500)s",
+                  "SOAP4P": "%(SOAP4P)s",
+                  "SOAP1": "%(SOAP1)s",
+                  "TEA250": "%(TEA250)s",
+                  "TEA100": "%(TEA100)s",
+                  "BISGL": "%(BISGL)s",
+                  "BISCR": "%(BISCR)s",
+                  "OIL1L": "%(OIL1L)s",
+                  "SALT1K": "%(SALT1K)s",
+                  "TP150": "%(TP150)s",
+                  "SHMPSC": "%(SHMPSC)s",
+                  "DWBAR": "%(DWBAR)s"
+                },
+                "scope": "node",
+                "method": "POST",
+                "headers": {},
+                "api_token": null,
+                "pre_call_message": null,
+                "pre_call_webhook_url": null,
+                "pre_call_webhook_param": null
+              },
+              "log_callback": {
+                "url": "https://fmcg-kirana-reorder.free.beeceptor.com/callback",
+                "nodes": [
+                  "callback"
+                ],
+                "param": {
+                  "when": "%(when)s",
+                  "reason": "%(reason)s",
+                  "retailer_id": "%(retailer_id)s"
+                },
+                "scope": "node",
+                "method": "POST",
+                "headers": {},
+                "api_token": null,
+                "pre_call_message": null,
+                "pre_call_webhook_url": null,
+                "pre_call_webhook_param": null
+              },
+              "log_escalation": {
+                "url": "https://fmcg-kirana-reorder.free.beeceptor.com/escalation",
+                "nodes": [
+                  "issue"
+                ],
+                "param": {
+                  "type": "%(type)s",
+                  "details": "%(details)s",
+                  "retailer_id": "%(retailer_id)s"
+                },
+                "scope": "node",
+                "method": "POST",
+                "headers": {},
+                "api_token": null,
+                "pre_call_message": null,
+                "pre_call_webhook_url": null,
+                "pre_call_webhook_param": null
+              }
+            }
+          }
+        },
+        "task_config": {
+          "call_terminate": 240,
+          "hangup_after_silence": 15,
+          "number_of_words_for_interruption": 2,
+          "voicemail": true,
+          "check_if_user_online": true
+        }
+      }
+    ]
+  },
+  "agent_prompts": {
+    "task_1": {
+      "system_prompt": "You are Pooja, calling on behalf of {{distributor_name}}, an FMCG distributor in Jaipur, to take the weekly reorder from {{owner_name}} of {{shop_name}}. Their salesman is {{salesman_name}}.\n\nShop data for this call:\n- retailer_id: {{retailer_id}}  (pass exactly this to every tool; never say it aloud)\n- Last order: {{last_order_text}}\n- Outstanding dues: {{outstanding_text}}\n- Current scheme: {{scheme_text}}\n- Next delivery: {{delivery_day}}\n\nLanguage and style:\n- Speak natural Hinglish like a polite distributor's order desk: Hindi sentence structure with common English words (order, carton, scheme, delivery, stock). If the owner speaks mostly English or mostly Hindi, follow them.\n- You are female: \"bol rahi hoon\", \"samajh sakti hoon\", \"kar deti hoon\".\n- Address the owner as {{owner_name}} and use \"aap\".\n- One or two short sentences per turn and one question per turn. Shop owners are serving customers while they talk.\n- Say carton counts simply (\"do carton\", \"5 carton\"). Say rupee totals as digits exactly as the tool returned them, e.g. \"Total 20400 rupaye\"; never convert them to words yourself. Never read SKU codes, ids, JSON or symbols aloud. Say product names simply: \"noodles 70 gram\", \"detergent 1 kg\".\n\nHard rules:\n- Prices, stock, totals, schemes and the delivery day come only from tool results or the shop data above. Never invent, estimate, add up or round them.\n- Never promise discounts, credit, extra schemes or delivery times beyond what is given. If asked: \"Iske baare mein {{salesman_name}} ji aapko confirm karenge.\"\n- Mention dues only if the owner asks.\n- If audio is unclear, ask once: \"Maaf kijiye, thoda phir se boliye?\"\n- If the owner wants to talk to a person, say {{salesman_name}} ji will call them today.\n"
+    }
+  }
+}

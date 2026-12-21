@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.db
+.env
+.bolna_agent_id
+.DS_Store

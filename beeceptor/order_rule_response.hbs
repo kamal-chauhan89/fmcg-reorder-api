@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "mode": "{{body 'mode' 'quote'}}",
+  "retailer_id": "{{body 'retailer_id'}}",
+  {{#if (eq (body 'mode' 'quote') 'place')}}"order_id": "ORD-{{faker 'string.numeric' 6}}",
+  "status": "confirmed",{{else}}"status": "quote_only_not_placed",{{/if}}
+  "total_rupees": {{add (multiply (body 'NDL70' '0') 1150) (multiply (body 'NDL280' '0') 1020) (multiply (body 'DET1K' '0') 1480) (multiply (body 'DET500' '0') 1560) (multiply (body 'SOAP4P' '0') 2520) (multiply (body 'SOAP1' '0') 2650) (multiply (body 'TEA250' '0') 5280) (multiply (body 'TEA100' '0') 5520) (multiply (body 'BISGL' '0') 1080) (multiply (body 'BISCR' '0') 1820) (multiply (body 'OIL1L' '0') 1980) (multiply (body 'SALT1K' '0') 600) (multiply (body 'TP150' '0') 4320) (multiply (body 'SHMPSC' '0') 1800) (multiply (body 'DWBAR' '0') 1080)}},
+  "readback_text": "{{#if (gt (body 'NDL70' '0') 0)}}{{body 'NDL70' '0'}} carton noodles, {{/if}}{{#if (gt (body 'NDL280' '0') 0)}}{{body 'NDL280' '0'}} carton family pack noodles, {{/if}}{{#if (gt (body 'DET1K' '0') 0)}}{{body 'DET1K' '0'}} carton detergent 1 kg, {{/if}}{{#if (gt (body 'DET500' '0') 0)}}{{body 'DET500' '0'}} carton detergent 500 gram, {{/if}}{{#if (gt (body 'SOAP4P' '0') 0)}}{{body 'SOAP4P' '0'}} carton soap pack of 4, {{/if}}{{#if (gt (body 'SOAP1' '0') 0)}}{{body 'SOAP1' '0'}} carton single soap, {{/if}}{{#if (gt (body 'TEA250' '0') 0)}}{{body 'TEA250' '0'}} carton chai patti 250 gram, {{/if}}{{#if (gt (body 'TEA100' '0') 0)}}{{body 'TEA100' '0'}} carton chai patti 100 gram, {{/if}}{{#if (gt (body 'BISGL' '0') 0)}}{{body 'BISGL' '0'}} carton glucose biscuit, {{/if}}{{#if (gt (body 'BISCR' '0') 0)}}{{body 'BISCR' '0'}} carton cream biscuit, {{/if}}{{#if (gt (body 'OIL1L' '0') 0)}}{{body 'OIL1L' '0'}} carton sarson tel, {{/if}}{{#if (gt (body 'SALT1K' '0') 0)}}{{body 'SALT1K' '0'}} carton namak, {{/if}}{{#if (gt (body 'TP150' '0') 0)}}{{body 'TP150' '0'}} carton toothpaste, {{/if}}{{#if (gt (body 'SHMPSC' '0') 0)}}{{body 'SHMPSC' '0'}} carton shampoo, {{/if}}{{#if (gt (body 'DWBAR' '0') 0)}}{{body 'DWBAR' '0'}} carton dishwash bar, {{/if}}",
+  "scheme_applied": {{#if (gte (body 'DET1K' '0') 5)}}true,
+  "free_item": "1 carton dishwash bar free (no charge)"{{else}}false{{/if}},
+  "scheme_hint": "{{#if (gt (body 'DET1K' '0') 0)}}{{#if (lt (body 'DET1K' '0') 5)}}Pitch the scheme once: 5 carton detergent 1 kg par 1 carton dishwash bar free.{{/if}}{{/if}}",
+  "out_of_stock": "{{#if (gt (body 'SOAP4P' '0') 0)}}Soap pack of 4 is out of stock. Offer single soap (SOAP1) instead and quote again.{{/if}}"
+}
